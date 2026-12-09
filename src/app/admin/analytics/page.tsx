@@ -1,8 +1,13 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { getAdminKpiDashboard, KPI_TIME_ZONE } from "@/lib/analytics/kpis";
+import { getAdminKpiDashboard } from "@/lib/analytics/kpis";
 import { requireRole } from "@/lib/auth/roles";
+import {
+  addDaysToDateOnly,
+  ANALYTICS_TIME_ZONE,
+  formatDateInTimeZone,
+} from "@/lib/analytics/date-range";
 
 export const metadata: Metadata = {
   title: "KPI dashboard | Mini Store",
@@ -24,31 +29,9 @@ interface DateRange {
   readonly end: string;
 }
 
-function formatDateInTimeZone(date: Date, timeZone: string): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).formatToParts(date);
-  const part = (type: string) => parts.find((value) => value.type === type)?.value;
-  const year = part("year");
-  const month = part("month");
-  const day = part("day");
-
-  if (!year || !month || !day) {
-    throw new Error(`Could not format a date in the ${timeZone} timezone.`);
-  }
-
-  return `${year}-${month}-${day}`;
-}
-
 function getDefaultDateRange(now: Date): DateRange {
-  const end = formatDateInTimeZone(now, KPI_TIME_ZONE);
-  const [year, month, day] = end.split("-").map(Number);
-  const start = new Date(Date.UTC(year, month - 1, day - 29))
-    .toISOString()
-    .slice(0, 10);
+  const end = formatDateInTimeZone(now, ANALYTICS_TIME_ZONE);
+  const start = addDaysToDateOnly(end, -29);
 
   return { start, end };
 }
@@ -102,7 +85,7 @@ export default async function AdminAnalyticsPage({
     ? await getAdminKpiDashboard(dateRange.start, dateRange.end)
     : null;
   const periodLabel = dateRange
-    ? `${dateRange.start} through ${dateRange.end} (${KPI_TIME_ZONE}, inclusive)`
+    ? `${dateRange.start} through ${dateRange.end} (${ANALYTICS_TIME_ZONE}, inclusive)`
     : null;
 
   return (

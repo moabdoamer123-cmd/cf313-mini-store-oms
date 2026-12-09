@@ -1,15 +1,13 @@
 import "server-only";
 import { Prisma } from "@/generated/prisma/client";
 import type { AnalyticsDataRange, KPI } from "@/lib/analytics/types";
+import {
+  ANALYTICS_TIME_ZONE,
+  getAnalyticsDataRange,
+} from "@/lib/analytics/date-range";
 import { getPrismaClient } from "@/lib/prisma";
 
-export const KPI_TIME_ZONE = "Africa/Cairo";
 const RANKING_LIMIT = 10;
-
-interface DateBounds {
-  readonly startEpochMs: bigint;
-  readonly endExclusiveEpochMs: bigint;
-}
 
 interface KPIAggregate {
   readonly orderCount: number;
@@ -55,39 +53,18 @@ export async function getAdminKpiDashboard(
   endDate: string,
 ): Promise<AdminKpiDashboard> {
   const prisma = getPrismaClient();
-  const [bounds] = await prisma.$queryRaw<DateBounds[]>(Prisma.sql`
-    SELECT
-      (EXTRACT(EPOCH FROM (
-        CAST(${startDate} AS date)::timestamp AT TIME ZONE ${KPI_TIME_ZONE}
-      )) * 1000)::bigint AS "startEpochMs",
-      (EXTRACT(EPOCH FROM (
-        (CAST(${endDate} AS date) + 1)::timestamp AT TIME ZONE ${KPI_TIME_ZONE}
-      )) * 1000)::bigint AS "endExclusiveEpochMs"
-  `);
-
-  if (!bounds) {
-    throw new Error("The KPI date range could not be calculated.");
-  }
-
-  const startMilliseconds = Number(bounds.startEpochMs);
-  const endExclusiveMilliseconds = Number(bounds.endExclusiveEpochMs);
-  const start = new Date(startMilliseconds);
-  const endExclusive = new Date(endExclusiveMilliseconds);
-  if (
-    !Number.isSafeInteger(startMilliseconds) ||
-    !Number.isSafeInteger(endExclusiveMilliseconds) ||
-    !Number.isFinite(start.getTime()) ||
-    !Number.isFinite(endExclusive.getTime())
-  ) {
-    throw new Error("The KPI date range returned an invalid timestamp.");
-  }
+  const dataRange = await getAnalyticsDataRange(
+    startDate,
+    endDate,
+    ANALYTICS_TIME_ZONE,
+  );
 
   const orderFilter = Prisma.sql`
     o."orderDate" >= (
-      CAST(${startDate} AS date)::timestamp AT TIME ZONE ${KPI_TIME_ZONE}
+      CAST(${startDate} AS date)::timestamp AT TIME ZONE ${ANALYTICS_TIME_ZONE}
     )
     AND o."orderDate" < (
-      (CAST(${endDate} AS date) + 1)::timestamp AT TIME ZONE ${KPI_TIME_ZONE}
+      (CAST(${endDate} AS date) + 1)::timestamp AT TIME ZONE ${ANALYTICS_TIME_ZONE}
     )
     AND o."status" <> 'CANCELLED'::"OrderStatus"
   `;
@@ -157,10 +134,6 @@ export async function getAdminKpiDashboard(
     throw new Error("The KPI aggregate query returned no result.");
   }
 
-  const dataRange = {
-    start,
-    end: new Date(endExclusiveMilliseconds - 1),
-  };
   const orderCount = aggregate.orderCount;
   const totalRevenue = aggregate.totalRevenue;
   const averageOrderValue =

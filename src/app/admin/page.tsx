@@ -35,6 +35,12 @@ export default async function AdminPage() {
           >
             View KPI dashboard
           </Link>
+          <Link
+            href="/admin/forecasts"
+            className="rounded-lg border border-zinc-300 px-5 py-3 font-medium hover:bg-zinc-50"
+          >
+            View demand forecasts
+          </Link>
           <form action={logout}>
             <button
               type="submit"

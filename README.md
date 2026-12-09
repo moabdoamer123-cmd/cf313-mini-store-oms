@@ -47,6 +47,8 @@ Customers can add products to the browser-stored cart and place orders from `/ca
 
 Admins can review the KPI dashboard at `/admin/analytics`. It provides a selectable date range (defaulting to the last 30 days in `Africa/Cairo` time), excludes cancelled orders, and shows total revenue, order count, average order value, separate top-10 customer rankings by order count and spend, and top-10 products by quantity sold. KPI results use read-only SQL aggregates; the dashboard displays the date period and calculation basis for each result.
 
+Admins can review per-product demand forecasts at `/admin/forecasts`. The 7-day and 30-day forecasts use the preceding 28 complete calendar days in `Africa/Cairo` time, exclude cancelled orders, and round forecast units up. Forecasts are read-only SQL aggregates and show their calculation period and basis beside current stock.
+
 ## Database model
 
 `User` is the shared identity record, with `Customer` and `Admin` represented by one-to-one subtype tables. Product categories support the SRS catalog and recommendation requirements. The approved `isDiscontinued` flag soft-retires products while preserving order-item references. Analytics outputs are read-only TypeScript result types and are not persisted.
