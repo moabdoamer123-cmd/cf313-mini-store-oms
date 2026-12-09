@@ -14,8 +14,8 @@ export default async function ProductDetailsPage({
   params,
 }: PageProps<"/catalog/[productId]">) {
   const { productId } = await params;
-  const product = await getPrismaClient().product.findUnique({
-    where: { productId },
+  const product = await getPrismaClient().product.findFirst({
+    where: { productId, isDiscontinued: false },
     select: {
       productId: true,
       name: true,

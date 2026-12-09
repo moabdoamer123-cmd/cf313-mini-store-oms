@@ -26,7 +26,7 @@ export default async function CatalogPage({
   const params = await searchParams;
   const search = firstValue(params.search);
   const category = firstValue(params.category);
-  const where: Prisma.ProductWhereInput = {};
+  const where: Prisma.ProductWhereInput = { isDiscontinued: false };
 
   if (search) {
     where.name = { contains: search, mode: "insensitive" };
@@ -50,6 +50,7 @@ export default async function CatalogPage({
     }),
     prisma.product.groupBy({
       by: ["category"],
+      where: { isDiscontinued: false },
       orderBy: { category: "asc" },
     }),
   ]);

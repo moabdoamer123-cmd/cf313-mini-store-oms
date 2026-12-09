@@ -70,7 +70,10 @@ export async function getCartProducts(
   }
 
   const products = await getPrismaClient().product.findMany({
-    where: { productId: { in: [...new Set(productIds)] } },
+    where: {
+      productId: { in: [...new Set(productIds)] },
+      isDiscontinued: false,
+    },
     select: {
       productId: true,
       name: true,

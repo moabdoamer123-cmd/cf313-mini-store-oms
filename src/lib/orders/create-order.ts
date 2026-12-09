@@ -40,6 +40,7 @@ export async function createCustomerOrder(customerId: string, lines: CartLine[])
       const [product] = await transaction.product.updateManyAndReturn({
         where: {
           productId: line.productId,
+          isDiscontinued: false,
           stockQuantity: { gte: line.quantity },
         },
         data: { stockQuantity: { decrement: line.quantity } },

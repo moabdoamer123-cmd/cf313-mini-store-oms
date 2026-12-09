@@ -38,12 +38,13 @@ model Admin {
 }
 
 model Product {
-  productId     String      @id @default(cuid())
-  name          String
-  category      String
-  price         Decimal     @db.Decimal(10, 2)
-  stockQuantity Int
-  orderItems    OrderItem[]
+  productId      String      @id @default(cuid())
+  name           String
+  category       String
+  price          Decimal     @db.Decimal(10, 2)
+  stockQuantity  Int
+  isDiscontinued Boolean     @default(false)
+  orderItems     OrderItem[]
 
   @@index([category])
   @@index([name])

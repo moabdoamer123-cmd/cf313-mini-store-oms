@@ -43,11 +43,11 @@ Customers can register with their full name, email, password, phone number, and 
 
 The public product catalog is available at `/catalog`. Search by product name, filter by category, and view current stock on catalog and product detail pages.
 
-Customers can add products to the browser-stored cart and place orders from `/cart`. Checkout checks and deducts stock and creates the order and its items in one database transaction. A customer can cancel a pending order from its confirmation page; cancellation restores the ordered quantities in the same transaction as the status change.
+Customers can add products to the browser-stored cart and place orders from `/cart`. Checkout checks and deducts stock and creates the order and its items in one database transaction. A customer can cancel a pending order from its confirmation page; cancellation restores the ordered quantities in the same transaction as the status change. Customers can review their order history, while admins can manage product details and inventory and update order statuses. Discontinued products are hidden from customers without deleting order history.
 
 ## Database model
 
-`User` is the shared identity record, with `Customer` and `Admin` represented by one-to-one subtype tables. Product categories support the SRS catalog and recommendation requirements. Analytics outputs are read-only TypeScript result types and are not persisted.
+`User` is the shared identity record, with `Customer` and `Admin` represented by one-to-one subtype tables. Product categories support the SRS catalog and recommendation requirements. The approved `isDiscontinued` flag soft-retires products while preserving order-item references. Analytics outputs are read-only TypeScript result types and are not persisted.
 
 ## Validation
 

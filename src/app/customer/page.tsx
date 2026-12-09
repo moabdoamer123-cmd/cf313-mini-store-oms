@@ -29,6 +29,12 @@ export default async function CustomerPage() {
           >
             View cart
           </Link>
+          <Link
+            href="/customer/orders"
+            className="rounded-lg border border-zinc-300 px-5 py-3 font-medium hover:bg-zinc-50"
+          >
+            Order history
+          </Link>
           <form action={logout}>
             <button
               type="submit"
