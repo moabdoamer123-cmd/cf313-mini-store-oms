@@ -10,7 +10,11 @@ CF313 course project built with Next.js App Router, TypeScript, Tailwind CSS, Pr
    npm install
    ```
 
-2. Create a PostgreSQL database named `mini_store` and copy `.env.example` to `.env`. Set `DATABASE_URL` and three distinct seed passwords.
+2. Create a PostgreSQL database named `mini_store` and copy `.env.example` to `.env`. Set `DATABASE_URL`, a random `SESSION_SECRET` of at least 32 bytes, and three distinct seed passwords. Generate a session secret with:
+
+   ```bash
+   node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
+   ```
 
 3. Apply the Prisma migration and generate the client:
 
@@ -34,6 +38,8 @@ CF313 course project built with Next.js App Router, TypeScript, Tailwind CSS, Pr
    ```
 
    Open [http://localhost:3000](http://localhost:3000).
+
+Customers can register with their full name, email, password, phone number, and shipping address. Both roles use the sign-in form; account roles are determined by their `Customer` or `Admin` subtype. Sessions are signed, seven-day HTTP-only cookies, and role-protected pages redirect users to their own portal.
 
 ## Database model
 
