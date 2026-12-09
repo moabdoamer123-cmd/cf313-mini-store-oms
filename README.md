@@ -53,6 +53,8 @@ Admins can review low-stock alerts at `/admin/low-stock`. Active products at or 
 
 Product detail pages show co-purchase recommendations, while the cart shows co-purchase recommendations for its current items and globally most-purchased products when empty. The top five in-stock, active products are ranked by co-purchase order count (or all-history non-CANCELLED units sold for an empty cart); for signed-in customers, their distinct non-CANCELLED orders containing a candidate's category break ties. Products already in the cart are excluded. Each recommendation shows its historical data period and calculation basis.
 
+Admins can ask supported business questions at `/admin/assistant`. The assistant uses fixed, parameterized, read-only SQL queries for customer rankings, best-selling products, revenue/order count, and average order value; it excludes CANCELLED orders and accepts “this month” or an explicit `YYYY-MM-DD to YYYY-MM-DD` range. Questions without a period use all available non-CANCELLED order history. Each answer includes its date period, figures, and calculation basis; unsupported questions receive a clear message. No external AI service is called.
+
 ## Database model
 
 `User` is the shared identity record, with `Customer` and `Admin` represented by one-to-one subtype tables. Product categories support the SRS catalog and recommendation requirements. The approved `isDiscontinued` flag soft-retires products while preserving order-item references. Analytics outputs are read-only TypeScript result types and are not persisted.

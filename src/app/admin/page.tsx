@@ -47,6 +47,12 @@ export default async function AdminPage() {
           >
             View low-stock alerts
           </Link>
+          <Link
+            href="/admin/assistant"
+            className="rounded-lg border border-zinc-300 px-5 py-3 font-medium hover:bg-zinc-50"
+          >
+            Ask the admin assistant
+          </Link>
           <form action={logout}>
             <button
               type="submit"
