@@ -49,6 +49,8 @@ Admins can review the KPI dashboard at `/admin/analytics`. It provides a selecta
 
 Admins can review per-product demand forecasts at `/admin/forecasts`. The 7-day and 30-day forecasts use the preceding 28 complete calendar days in `Africa/Cairo` time, exclude cancelled orders, and round forecast units up. Forecasts are read-only SQL aggregates and show their calculation period and basis beside current stock.
 
+Admins can review low-stock alerts at `/admin/low-stock`. Active products at or below their 7-day forecast are ordered by largest demand shortfall. The suggested restock quantity is `max(0, 2 × forecast demand − current stock)`; discontinued products are excluded.
+
 ## Database model
 
 `User` is the shared identity record, with `Customer` and `Admin` represented by one-to-one subtype tables. Product categories support the SRS catalog and recommendation requirements. The approved `isDiscontinued` flag soft-retires products while preserving order-item references. Analytics outputs are read-only TypeScript result types and are not persisted.

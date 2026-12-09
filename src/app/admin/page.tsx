@@ -41,6 +41,12 @@ export default async function AdminPage() {
           >
             View demand forecasts
           </Link>
+          <Link
+            href="/admin/low-stock"
+            className="rounded-lg border border-zinc-300 px-5 py-3 font-medium hover:bg-zinc-50"
+          >
+            View low-stock alerts
+          </Link>
           <form action={logout}>
             <button
               type="submit"
