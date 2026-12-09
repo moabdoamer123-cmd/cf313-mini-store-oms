@@ -16,8 +16,14 @@ export default function Home() {
         </p>
         <nav className="mt-8 flex flex-wrap gap-3" aria-label="Account">
           <Link
-            href="/login"
+            href="/catalog"
             className="rounded-lg bg-emerald-800 px-5 py-3 font-medium text-white hover:bg-emerald-900"
+          >
+            Browse catalog
+          </Link>
+          <Link
+            href="/login"
+            className="rounded-lg border border-zinc-300 px-5 py-3 font-medium hover:bg-zinc-50"
           >
             Sign in
           </Link>
