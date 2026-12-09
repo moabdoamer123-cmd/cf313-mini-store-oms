@@ -2,6 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { AddToCart } from "@/components/cart/add-to-cart";
+import { RecommendationList } from "@/components/recommendations/recommendation-list";
+import { getProductRecommendations } from "@/lib/analytics/recommendations";
+import { getSession } from "@/lib/auth/session";
 import { getPrismaClient } from "@/lib/prisma";
 
 export const metadata: Metadata = {
@@ -28,6 +31,12 @@ export default async function ProductDetailsPage({
   if (!product) {
     notFound();
   }
+
+  const session = await getSession();
+  const recommendations = await getProductRecommendations(
+    [product.productId],
+    session?.role === "customer" ? session.userId : null,
+  );
 
   return (
     <main className="min-h-screen bg-zinc-50 px-6 py-10 text-zinc-950">
@@ -58,6 +67,10 @@ export default async function ProductDetailsPage({
             stockQuantity={product.stockQuantity}
           />
         </article>
+        <RecommendationList
+          result={recommendations}
+          title="Frequently bought together"
+        />
       </div>
     </main>
   );

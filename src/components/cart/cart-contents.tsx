@@ -4,10 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useMemo, useState } from "react";
 import { getCartProducts, placeOrder } from "@/app/actions/orders";
+import { getRecommendationsForCart } from "@/app/actions/recommendations";
 import { initialOrderFormState } from "@/lib/orders/form-state";
 import { readCart, writeCart } from "@/lib/cart/cart-storage";
 import type { CartLine, CartProduct } from "@/lib/cart/cart-types";
 import type { UserRole } from "@/lib/auth/session";
+import type { ProductRecommendationResults } from "@/lib/analytics/recommendations";
+import { RecommendationList } from "@/components/recommendations/recommendation-list";
 
 function priceToCents(price: string): string {
   const match = /^(\d+)\.(\d{2})$/.exec(price);
@@ -69,6 +72,13 @@ export function CartContents({ accountRole }: { accountRole: UserRole | null }) 
   const [products, setProducts] = useState<CartProduct[]>([]);
   const [cartError, setCartError] = useState("");
   const [ready, setReady] = useState(false);
+  const [recommendationResult, setRecommendationResult] =
+    useState<{ key: string; result: ProductRecommendationResults } | null>(null);
+  const [recommendationError, setRecommendationError] = useState<{
+    key: string;
+    message: string;
+  } | null>(null);
+  const recommendationKey = JSON.stringify(cart.map((line) => line.productId));
   const [orderState, orderAction, pending] = useActionState(
     placeOrder,
     initialOrderFormState,
@@ -138,6 +148,36 @@ export function CartContents({ accountRole }: { accountRole: UserRole | null }) 
     };
   }, []);
 
+  useEffect(() => {
+    if (!ready) {
+      return;
+    }
+
+    let active = true;
+    void getRecommendationsForCart(cart.map((line) => line.productId))
+      .then((result) => {
+        if (active) {
+          setRecommendationResult({ key: recommendationKey, result });
+          setRecommendationError(null);
+        }
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setRecommendationError({
+            key: recommendationKey,
+            message:
+              error instanceof Error
+                ? error.message
+                : "Product recommendations could not be loaded.",
+          });
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [cart, recommendationKey, ready]);
+
   const productsById = useMemo(
     () => new Map(products.map((product) => [product.productId, product])),
     [products],
@@ -162,6 +202,16 @@ export function CartContents({ accountRole }: { accountRole: UserRole | null }) 
     hasCurrentStock &&
     !cartError &&
     !orderState.orderId;
+  const currentRecommendationResult =
+    recommendationResult?.key === recommendationKey
+      ? recommendationResult.result
+      : null;
+  const currentRecommendationError =
+    recommendationError?.key === recommendationKey
+      ? recommendationError.message
+      : null;
+  const recommendationLoading =
+    ready && !currentRecommendationResult && !currentRecommendationError;
 
   function saveCart(nextCart: CartLine[]) {
     try {
@@ -362,6 +412,24 @@ export function CartContents({ accountRole }: { accountRole: UserRole | null }) 
             </div>
           </>
         )}
+
+        {recommendationLoading ? (
+          <section
+            aria-label="Recommended products"
+            className="mt-8 rounded-2xl border border-zinc-200 bg-white p-6"
+          >
+            <h2 className="text-xl font-semibold">Recommended products</h2>
+            <p className="mt-3 text-sm text-zinc-600">
+              Loading product recommendations...
+            </p>
+          </section>
+        ) : currentRecommendationError ? (
+          <p role="alert" className="mt-8 text-sm text-red-700">
+            {currentRecommendationError}
+          </p>
+        ) : currentRecommendationResult ? (
+          <RecommendationList result={currentRecommendationResult} />
+        ) : null}
       </div>
     </main>
   );
