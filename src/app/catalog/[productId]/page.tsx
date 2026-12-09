@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { AddToCart } from "@/components/cart/add-to-cart";
 import { getPrismaClient } from "@/lib/prisma";
 
 export const metadata: Metadata = {
@@ -51,6 +52,11 @@ export default async function ProductDetailsPage({
               ? `${product.stockQuantity} in stock`
               : "Out of stock"}
           </p>
+          <AddToCart
+            productId={product.productId}
+            productName={product.name}
+            stockQuantity={product.stockQuantity}
+          />
         </article>
       </div>
     </main>

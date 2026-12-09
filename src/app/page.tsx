@@ -22,6 +22,12 @@ export default function Home() {
             Browse catalog
           </Link>
           <Link
+            href="/cart"
+            className="rounded-lg border border-zinc-300 px-5 py-3 font-medium hover:bg-zinc-50"
+          >
+            View cart
+          </Link>
+          <Link
             href="/login"
             className="rounded-lg border border-zinc-300 px-5 py-3 font-medium hover:bg-zinc-50"
           >

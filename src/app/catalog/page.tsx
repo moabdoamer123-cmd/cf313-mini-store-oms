@@ -61,9 +61,14 @@ export default async function CatalogPage({
           <Link href="/" className="text-sm font-semibold text-emerald-800">
             Mini Store
           </Link>
-          <Link href="/login" className="text-sm font-medium text-emerald-800 underline">
-            Sign in
-          </Link>
+          <nav className="flex gap-4">
+            <Link href="/cart" className="text-sm font-medium text-emerald-800 underline">
+              Cart
+            </Link>
+            <Link href="/login" className="text-sm font-medium text-emerald-800 underline">
+              Sign in
+            </Link>
+          </nav>
         </header>
 
         <section className="mt-10">
