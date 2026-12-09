@@ -45,6 +45,8 @@ The public product catalog is available at `/catalog`. Search by product name, f
 
 Customers can add products to the browser-stored cart and place orders from `/cart`. Checkout checks and deducts stock and creates the order and its items in one database transaction. A customer can cancel a pending order from its confirmation page; cancellation restores the ordered quantities in the same transaction as the status change. Customers can review their order history, while admins can manage product details and inventory and update order statuses. Discontinued products are hidden from customers without deleting order history.
 
+Admins can review the KPI dashboard at `/admin/analytics`. It provides a selectable date range (defaulting to the last 30 days in `Africa/Cairo` time), excludes cancelled orders, and shows total revenue, order count, average order value, separate top-10 customer rankings by order count and spend, and top-10 products by quantity sold. KPI results use read-only SQL aggregates; the dashboard displays the date period and calculation basis for each result.
+
 ## Database model
 
 `User` is the shared identity record, with `Customer` and `Admin` represented by one-to-one subtype tables. Product categories support the SRS catalog and recommendation requirements. The approved `isDiscontinued` flag soft-retires products while preserving order-item references. Analytics outputs are read-only TypeScript result types and are not persisted.

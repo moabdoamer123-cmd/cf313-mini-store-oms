@@ -29,6 +29,12 @@ export default async function AdminPage() {
           >
             Manage orders
           </Link>
+          <Link
+            href="/admin/analytics"
+            className="rounded-lg border border-zinc-300 px-5 py-3 font-medium hover:bg-zinc-50"
+          >
+            View KPI dashboard
+          </Link>
           <form action={logout}>
             <button
               type="submit"
