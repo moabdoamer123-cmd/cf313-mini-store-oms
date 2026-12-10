@@ -296,7 +296,7 @@ async function getCustomerRanking(
     rows.length > 0
       ? rows.map((row, index) => ({
           label: `${index + 1}. ${row.customerName}`,
-          value: `${row.orderCount.toLocaleString("en-US")} orders; ${row.totalSpend.toFixed(2)} total spend`,
+          value: `${formatCount(row.orderCount, "order", "orders")}; ${row.totalSpend.toFixed(2)} total spend`,
         }))
       : [{ label: "Qualifying customers", value: "0" }];
 
@@ -304,7 +304,7 @@ async function getCustomerRanking(
     title,
     answer:
       rows.length > 0
-        ? `Ranked ${rows.length} customers by ${byCount ? "non-CANCELLED order count, then total spend" : "total spend, then non-CANCELLED order count"}.`
+        ? `Ranked ${formatCount(rows.length, "customer", "customers")} by ${byCount ? "non-CANCELLED order count, then total spend" : "total spend, then non-CANCELLED order count"}.`
         : "There are no qualifying customers in this period.",
     calculationBasis: byCount
       ? "Group non-CANCELLED orders by customer; rank by order count descending, then total spend descending. Ties are ordered by customer name and ID."
@@ -343,7 +343,7 @@ async function getBestSellingProducts(
     title: `Top ${RANKING_LIMIT} products by quantity sold`,
     answer:
       rows.length > 0
-        ? `Ranked ${rows.length} products by total units in non-CANCELLED orders.`
+        ? `Ranked ${formatCount(rows.length, "product", "products")} by total units in non-CANCELLED orders.`
         : "There are no qualifying product sales in this period.",
     calculationBasis:
       "Sum OrderItem.quantity for each product across non-CANCELLED orders; rank by quantity descending, then product name and ID. Historical sales for discontinued products are included.",
@@ -401,8 +401,8 @@ async function getSalesSummary(
   return {
     title: averageOnly ? "Average order value" : "Revenue and order count",
     answer: averageOnly
-      ? `Average order value is ${averageOrderValue.toFixed(2)} across ${aggregate.orderCount.toLocaleString("en-US")} qualifying orders.`
-      : `Total revenue is ${aggregate.totalRevenue.toFixed(2)} across ${aggregate.orderCount.toLocaleString("en-US")} qualifying orders.`,
+      ? `Average order value is ${averageOrderValue.toFixed(2)} across ${formatCount(aggregate.orderCount, "qualifying order", "qualifying orders")}.`
+      : `Total revenue is ${aggregate.totalRevenue.toFixed(2)} across ${formatCount(aggregate.orderCount, "qualifying order", "qualifying orders")}.`,
     calculationBasis: averageOnly
       ? "Sum Order.totalAmount for non-CANCELLED orders divided by their count; returns 0 when there are no qualifying orders."
       : "Sum Order.totalAmount and count orders after excluding CANCELLED status.",
@@ -416,4 +416,13 @@ function formatWholeNumber(value: bigint): string {
     throw new Error("The assistant query returned an unsafe quantity.");
   }
   return number.toLocaleString("en-US");
+}
+
+function formatCount(
+  count: number,
+  singular: string,
+  plural: string,
+): string {
+  const formattedCount = count.toLocaleString("en-US");
+  return `${formattedCount} ${count === 1 ? singular : plural}`;
 }
