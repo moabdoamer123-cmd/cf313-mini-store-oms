@@ -17,17 +17,17 @@ const prisma = new PrismaClient({
 });
 
 const products = [
-  { productId: "seed-product-001", name: "Rice", category: "Pantry", price: "4.99", stockQuantity: 60 },
-  { productId: "seed-product-002", name: "Pasta", category: "Pantry", price: "2.49", stockQuantity: 45 },
+  { productId: "seed-product-001", name: "Rice", category: "Pantry", price: "4.99", stockQuantity: 0 },
+  { productId: "seed-product-002", name: "Pasta", category: "Pantry", price: "2.49", stockQuantity: 1 },
   { productId: "seed-product-003", name: "Flour", category: "Pantry", price: "3.29", stockQuantity: 35 },
   { productId: "seed-product-004", name: "Sugar", category: "Pantry", price: "2.19", stockQuantity: 40 },
   { productId: "seed-product-005", name: "Cooking Oil", category: "Pantry", price: "6.79", stockQuantity: 25 },
   { productId: "seed-product-006", name: "Black Tea", category: "Beverages", price: "5.49", stockQuantity: 30 },
   { productId: "seed-product-007", name: "Ground Coffee", category: "Beverages", price: "8.99", stockQuantity: 20 },
-  { productId: "seed-product-008", name: "Milk", category: "Dairy", price: "2.99", stockQuantity: 24 },
+  { productId: "seed-product-008", name: "Milk", category: "Dairy", price: "2.99", stockQuantity: 1 },
   { productId: "seed-product-009", name: "Yogurt", category: "Dairy", price: "1.49", stockQuantity: 32 },
   { productId: "seed-product-010", name: "Cheddar Cheese", category: "Dairy", price: "5.99", stockQuantity: 18 },
-  { productId: "seed-product-011", name: "Bread", category: "Bakery", price: "2.79", stockQuantity: 28 },
+  { productId: "seed-product-011", name: "Bread", category: "Bakery", price: "2.79", stockQuantity: 1 },
   { productId: "seed-product-012", name: "Eggs", category: "Dairy", price: "4.25", stockQuantity: 36 },
   { productId: "seed-product-013", name: "Canned Tuna", category: "Pantry", price: "3.59", stockQuantity: 27 },
   { productId: "seed-product-014", name: "Baked Beans", category: "Pantry", price: "1.89", stockQuantity: 42 },
@@ -109,7 +109,12 @@ async function main() {
     for (const product of products) {
       await transaction.product.upsert({
         where: { productId: product.productId },
-        update: {},
+        update: {
+          name: product.name,
+          category: product.category,
+          price: product.price,
+          stockQuantity: product.stockQuantity,
+        },
         create: product,
       });
     }
