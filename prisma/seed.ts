@@ -91,12 +91,7 @@ async function main() {
     for (const product of products) {
       await transaction.product.upsert({
         where: { productId: product.productId },
-        update: {
-          name: product.name,
-          category: product.category,
-          price: product.price,
-          stockQuantity: product.stockQuantity,
-        },
+        update: {},
         create: product,
       });
     }
@@ -104,20 +99,20 @@ async function main() {
     for (const user of seededUsers) {
       const account = await transaction.user.upsert({
         where: { email: user.email },
-        update: { name: user.name, password: user.passwordHash },
+        update: {},
         create: { email: user.email, name: user.name, password: user.passwordHash },
       });
 
       if (user.role === "admin") {
         await transaction.admin.upsert({
           where: { userId: account.userId },
-          update: { adminCode: user.adminCode },
+          update: {},
           create: { userId: account.userId, adminCode: user.adminCode },
         });
       } else {
         await transaction.customer.upsert({
           where: { userId: account.userId },
-          update: { phone: user.phone, shippingAddress: user.shippingAddress },
+          update: {},
           create: {
             userId: account.userId,
             phone: user.phone,
@@ -127,6 +122,312 @@ async function main() {
       }
     }
   });
+
+  await seedDemoOrders();
+}
+
+type SeedStatus = "PENDING" | "CONFIRMED" | "SHIPPED" | "CANCELLED";
+
+interface SeedProduct {
+  productId: string;
+  name: string;
+  price: { toString(): string };
+}
+
+function seededStatus(random: () => number): SeedStatus {
+  const value = random();
+  if (value < 0.75) {
+    return "SHIPPED";
+  }
+  if (value < 0.85) {
+    return "CANCELLED";
+  }
+  if (value < 0.93) {
+    return "CONFIRMED";
+  }
+  return "PENDING";
+}
+
+function seededRandom(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state ^= state << 13;
+    state ^= state >>> 17;
+    state ^= state << 5;
+    return (state >>> 0) / 0x100000000;
+  };
+}
+
+function priceInCents(price: { toString(): string }): number {
+  const [whole, fraction = ""] = price.toString().split(".");
+  const paddedFraction = `${fraction}00`.slice(0, 2);
+  const cents = Number(`${whole}${paddedFraction}`);
+  if (!Number.isSafeInteger(cents) || cents < 0) {
+    throw new Error(`Invalid seeded product price: ${price.toString()}`);
+  }
+  return cents;
+}
+
+function centsAsDecimal(cents: number): string {
+  const whole = Math.floor(cents / 100);
+  const fraction = (cents % 100).toString().padStart(2, "0");
+  return `${whole}.${fraction}`;
+}
+
+function getSeedScale(): number | null {
+  const rawValue = process.env.SEED_SCALE?.trim();
+  if (!rawValue) {
+    return null;
+  }
+
+  const scale = Number(rawValue);
+  if (
+    !Number.isSafeInteger(scale) ||
+    scale < 1
+  ) {
+    throw new Error("SEED_SCALE must be a positive integer order-item target.");
+  }
+  return scale;
+}
+
+async function seedDemoOrders(): Promise<void> {
+  const customers = await prisma.customer.findMany({
+    where: {
+      user: {
+        email: {
+          in: [
+            "customer1@ministore.local",
+            "customer2@ministore.local",
+          ],
+        },
+      },
+    },
+    select: { userId: true },
+  });
+  const allSeededProducts = await prisma.product.findMany({
+    where: {
+      productId: { startsWith: "seed-product-" },
+    },
+    select: {
+      productId: true,
+      name: true,
+      price: true,
+      isDiscontinued: true,
+    },
+  });
+
+  const availableProducts = allSeededProducts.filter(
+    (product) => !product.isDiscontinued,
+  );
+  if (customers.length !== 2) {
+    throw new Error("The demo customers were not found after seeding.");
+  }
+  if (availableProducts.length === 0) {
+    throw new Error("No active seeded products are available for demo orders.");
+  }
+
+  const random = seededRandom(31337);
+  const now = new Date();
+  const earliest = new Date(now);
+  earliest.setUTCMonth(earliest.getUTCMonth() - 6);
+  const seedStart = earliest.getTime();
+  const seedWindowMs = Math.max(1, now.getTime() - seedStart);
+
+  const createNormalDemoOrders = async () => {
+    const orderRows: Array<{
+      orderId: string;
+      orderDate: Date;
+      status: SeedStatus;
+      totalAmount: string;
+      customerId: string;
+    }> = [];
+    const itemRows: Array<{
+      orderId: string;
+      productId: string;
+      quantity: number;
+      unitPrice: string;
+    }> = [];
+
+    for (let index = 0; index < 300; index += 1) {
+      const orderId = `demo-order-${(index + 1).toString().padStart(4, "0")}`;
+      const itemCount = 1 + Math.floor(random() * 4);
+      const customer =
+        customers[Math.floor(random() * customers.length)];
+      const status = seededStatus(random);
+      const orderDate = new Date(
+        seedStart + Math.floor(random() * seedWindowMs),
+      );
+      const chosenProductIds = new Set<string>();
+      let totalCents = 0;
+
+      while (chosenProductIds.size < itemCount) {
+        const product =
+          availableProducts[
+            Math.floor(random() * availableProducts.length)
+          ];
+        if (chosenProductIds.has(product.productId)) {
+          continue;
+        }
+        chosenProductIds.add(product.productId);
+
+        const quantity = 1 + Math.floor(random() * 4);
+        const unitPrice = centsAsDecimal(priceInCents(product.price));
+        totalCents += priceInCents(product.price) * quantity;
+        itemRows.push({
+          orderId,
+          productId: product.productId,
+          quantity,
+          unitPrice,
+        });
+      }
+
+      orderRows.push({
+        orderId,
+        orderDate,
+        status,
+        totalAmount: centsAsDecimal(totalCents),
+        customerId: customer.userId,
+      });
+    }
+
+    await prisma.order.createMany({
+      data: orderRows,
+      skipDuplicates: true,
+    });
+    for (let index = 0; index < itemRows.length; index += 2000) {
+      await prisma.orderItem.createMany({
+        data: itemRows.slice(index, index + 2000),
+        skipDuplicates: true,
+      });
+    }
+  };
+
+  await createNormalDemoOrders();
+
+  const targetItemCount = getSeedScale();
+  if (targetItemCount) {
+    await createLargeDemoOrders({
+      targetItemCount,
+      customers,
+      availableProducts,
+      earliest,
+      now,
+    });
+  }
+
+  const [userCount, customerCount, adminCount, productCount, orderCount, orderItemCount] =
+    await Promise.all([
+      prisma.user.count(),
+      prisma.customer.count(),
+      prisma.admin.count(),
+      prisma.product.count(),
+      prisma.order.count(),
+      prisma.orderItem.count(),
+    ]);
+
+  console.log(
+    [
+      "Seed complete.",
+      `Users: ${userCount}`,
+      `Customers: ${customerCount}`,
+      `Admins: ${adminCount}`,
+      `Products: ${productCount}`,
+      `Orders: ${orderCount}`,
+      `Order items: ${orderItemCount}`,
+    ].join(" | "),
+  );
+}
+
+async function createLargeDemoOrders({
+  targetItemCount,
+  customers,
+  availableProducts,
+  earliest,
+  now,
+}: {
+  targetItemCount: number;
+  customers: Array<{ userId: string }>;
+  availableProducts: Array<SeedProduct & { isDiscontinued: boolean }>;
+  earliest: Date;
+  now: Date;
+}): Promise<void> {
+  const random = seededRandom(100000);
+  const seedStart = earliest.getTime();
+  const seedWindowMs = Math.max(1, now.getTime() - seedStart);
+  const orderCount = Math.ceil(targetItemCount / 3);
+  const orderRows: Array<{
+    orderId: string;
+    orderDate: Date;
+    status: SeedStatus;
+    totalAmount: string;
+    customerId: string;
+  }> = [];
+  const itemRows: Array<{
+    orderId: string;
+    productId: string;
+    quantity: number;
+    unitPrice: string;
+  }> = [];
+  let remainingItems = targetItemCount;
+
+  for (let index = 0; index < orderCount && remainingItems > 0; index += 1) {
+    const orderId = `demo-order-large-${(index + 1).toString().padStart(6, "0")}`;
+    const itemCount = Math.min(remainingItems, 3 + (index % 2));
+    const customer =
+      customers[Math.floor(random() * customers.length)];
+    const status = seededStatus(random);
+    const orderDate = new Date(
+      seedStart + Math.floor(random() * seedWindowMs),
+    );
+    const chosenProductIds = new Set<string>();
+    let totalCents = 0;
+
+    while (
+      chosenProductIds.size < itemCount &&
+      chosenProductIds.size < availableProducts.length
+    ) {
+      const product =
+        availableProducts[
+          Math.floor(random() * availableProducts.length)
+        ];
+      if (chosenProductIds.has(product.productId)) {
+        continue;
+      }
+      chosenProductIds.add(product.productId);
+
+      const quantity = 1 + Math.floor(random() * 4);
+      const cents = priceInCents(product.price);
+      totalCents += cents * quantity;
+      itemRows.push({
+        orderId,
+        productId: product.productId,
+        quantity,
+        unitPrice: centsAsDecimal(cents),
+      });
+    }
+
+    remainingItems -= chosenProductIds.size;
+    orderRows.push({
+      orderId,
+      orderDate,
+      status,
+      totalAmount: centsAsDecimal(totalCents),
+      customerId: customer.userId,
+    });
+  }
+
+  for (let index = 0; index < orderRows.length; index += 1000) {
+    await prisma.order.createMany({
+      data: orderRows.slice(index, index + 1000),
+      skipDuplicates: true,
+    });
+  }
+  for (let index = 0; index < itemRows.length; index += 2000) {
+    await prisma.orderItem.createMany({
+      data: itemRows.slice(index, index + 2000),
+      skipDuplicates: true,
+    });
+  }
 }
 
 main()

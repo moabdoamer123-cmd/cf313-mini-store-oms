@@ -29,7 +29,16 @@ CF313 course project built with Next.js App Router, TypeScript, Tailwind CSS, Pr
    npm run db:seed
    ```
 
-   The seed script creates 20 products, one Store Admin, and two Customers. Seed account emails are `admin@ministore.local`, `customer1@ministore.local`, and `customer2@ministore.local`; their password values come from the corresponding `.env` variables and are stored as bcrypt hashes. Re-running the script updates these sample records without deleting data.
+   The normal seed creates 20 products, one Store Admin, two Customers, and 300 deterministic demo orders spread across the previous six months. The demo orders use fixed `demo-order-*` identifiers and are idempotent. They contain 1–4 items each, with mostly `SHIPPED` status (the existing enum's delivered/completed state), some `CANCELLED`, `CONFIRMED`, and `PENDING` orders. Seed account emails are `admin@ministore.local`, `customer1@ministore.local`, and `customer2@ministore.local`; their passwords come from the corresponding `.env` variables and are stored as bcrypt hashes. Re-running the normal seed preserves existing products and accounts instead of overwriting them, and it never deletes existing data.
+
+   For large-volume performance testing, set `SEED_SCALE=100000` before running the seed:
+
+   ```powershell
+   $env:SEED_SCALE="100000"
+   npm run db:seed
+   ```
+
+   `SEED_SCALE` means the number of additional large-volume demo order-item rows to generate. The large-volume mode is off by default and adds fixed `demo-order-large-*` orders to the normal 300 demo orders. No existing products, accounts, or demo orders are deleted.
 
 5. Start the development server:
 
