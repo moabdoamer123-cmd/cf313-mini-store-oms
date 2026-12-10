@@ -49,7 +49,7 @@ const users = [
   },
   {
     email: "customer1@ministore.local",
-    name: "Sample Customer One",
+    name: "Nadia Hassan",
     phone: "000-000-0001",
     shippingAddress: "Sample Address One",
     password: requireEnvironmentVariable("SEED_CUSTOMER_ONE_PASSWORD"),
@@ -57,7 +57,7 @@ const users = [
   },
   {
     email: "customer2@ministore.local",
-    name: "Sample Customer Two",
+    name: "Omar Khaled",
     phone: "000-000-0002",
     shippingAddress: "Sample Address Two",
     password: requireEnvironmentVariable("SEED_CUSTOMER_TWO_PASSWORD"),
@@ -69,11 +69,82 @@ const demoCustomerPassword =
   process.env.SEED_DEMO_CUSTOMER_PASSWORD?.trim() ||
   "DemoCustomer123!";
 
+const demoCustomerNames = [
+  "Lina Samir",
+  "Youssef Adel",
+  "Mariam Nabil",
+  "Ahmed Salem",
+  "Sara Fouad",
+  "Karim Hossam",
+  "Nour El-Sayed",
+  "Hana Mostafa",
+  "Omar Farouk",
+  "Dina Magdy",
+  "Malak Ibrahim",
+  "Seif Mahmoud",
+  "Farida Tarek",
+  "Adam Yehia",
+  "Jana Atef",
+  "Tamer Gamal",
+  "Habiba Sami",
+  "Mazen Essam",
+  "Reem Wagdy",
+  "Khaled Sherif",
+  "Laila Emad",
+  "Bassem Ali",
+  "Nadine Omar",
+  "Rami Hassan",
+  "Maya Ashraf",
+  "Aly Reda",
+  "Salma Fathy",
+  "Yassin Nader",
+  "Rawan Kamal",
+  "Moataz Said",
+  "Gehad Mourad",
+  "Wael Khalil",
+  "Nada Helmy",
+  "Sherif Anwar",
+  "Hagar Zaki",
+  "Ibrahim Ayman",
+  "Marwa Lotfy",
+  "Hazem Salah",
+  "Tasnim Raouf",
+  "Mahmoud Sabry",
+  "Huda Adel",
+  "Ayman Fouad",
+  "Lobna Shawky",
+  "Mostafa Sameh",
+  "Dalia Kareem",
+  "Amr Naguib",
+  "Nourhan Said",
+  "Hisham Ramadan",
+  "Merna Walid",
+  "Kareem Osama",
+  "Yara Hesham",
+  "Tarek Aziz",
+  "Ingy Mansour",
+  "Mohamed Ezz",
+  "Rana Samy",
+  "Hassan Amin",
+  "Aya Mustafa",
+  "Ehab Bahaa",
+  "Doha Adel",
+  "Sami Rizk",
+  "Mennatallah Hani",
+  "Bassant Emad",
+  "Ziad Hassan",
+  "Mai Ibrahim",
+  "Fady Nabil",
+  "Heba Salah",
+  "Omar Shawkat",
+  "Noha Tarek",
+];
+
 const demoCustomers = Array.from({ length: 68 }, (_, index) => {
   const number = index + 1;
   return {
     email: `demo-customer-${number.toString().padStart(3, "0")}@ministore.local`,
-    name: `Demo Customer ${number.toString().padStart(3, "0")}`,
+    name: demoCustomerNames[index],
     phone: `555-010-${number.toString().padStart(3, "0")}`,
     shippingAddress: `${number} Demo Avenue`,
     password: demoCustomerPassword,
@@ -135,7 +206,10 @@ async function main() {
       } else {
         await transaction.customer.upsert({
           where: { userId: account.userId },
-          update: {},
+          update: {
+            phone: user.phone,
+            shippingAddress: user.shippingAddress,
+          },
           create: {
             userId: account.userId,
             phone: user.phone,
@@ -366,16 +440,32 @@ async function seedDemoOrders(): Promise<void> {
       }
     }
 
-    await prisma.order.createMany({
-      data: orderRows,
-      skipDuplicates: true,
+    await prisma.$transaction(async (transaction) => {
+      for (const order of orderRows) {
+        await transaction.order.upsert({
+          where: { orderId: order.orderId },
+          update: {
+            orderDate: order.orderDate,
+            status: order.status,
+            totalAmount: order.totalAmount,
+            customerId: order.customerId,
+          },
+          create: order,
+        });
+      }
+
+      for (const order of orderRows) {
+        const expectedItems = itemRows.filter(
+          (item) => item.orderId === order.orderId,
+        );
+        await transaction.orderItem.deleteMany({
+          where: { orderId: order.orderId },
+        });
+        await transaction.orderItem.createMany({
+          data: expectedItems,
+        });
+      }
     });
-    for (let index = 0; index < itemRows.length; index += 2000) {
-      await prisma.orderItem.createMany({
-        data: itemRows.slice(index, index + 2000),
-        skipDuplicates: true,
-      });
-    }
   };
 
   await createNormalDemoOrders();
