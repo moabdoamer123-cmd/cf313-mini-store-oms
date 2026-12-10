@@ -117,7 +117,7 @@ async function main() {
     for (const user of seededUsers) {
       const account = await transaction.user.upsert({
         where: { email: user.email },
-        update: {},
+        update: { name: user.name, password: user.passwordHash },
         create: { email: user.email, name: user.name, password: user.passwordHash },
       });
 
