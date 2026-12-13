@@ -83,7 +83,7 @@ Customers can browse and search products, check stock availability, place or can
 | NFR-08 | Data Isolation (AI) | Analytics reads through read-only queries and never writes business data |
 | NFR-09 | Privacy (AI) | No customer personal data leaves the application database |
 
-**NFR-06 validation.** Measured on a seeded dataset of 28,872 orders and 100,736 order items, every analytics query returned in under 80 ms; the slowest (product recommendations) took 76.5 ms.
+**NFR-06 partial evidence: database query timings.** Measured on a seeded dataset of 28,872 orders and 100,736 order items, every analytics query behind the KPI dashboard returned in under 80 ms; the slowest (product recommendations) took 76.5 ms. This covers the database layer only: it does not include dashboard rendering time, and it does not measure the AI assistant's 10.0 s target, which was not benchmarked.
 
 ---
 

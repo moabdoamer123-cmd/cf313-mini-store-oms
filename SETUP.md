@@ -40,7 +40,7 @@ CF313 course project built with Next.js App Router, TypeScript, Tailwind CSS, Pr
    npm run db:seed
    ```
 
-   `SEED_SCALE` means the number of additional large-volume demo order-item rows to generate. The large-volume mode is off by default and adds fixed `demo-order-large-*` orders to the normal 300 demo orders. No existing products, accounts, or demo orders are deleted.
+   `SEED_SCALE` means the number of additional large-volume demo order-item rows to generate. The large-volume mode is off by default and adds fixed `demo-order-large-*` orders to the 360 demo orders the normal seed creates (10 demo customers with 12 orders each and the other 60 with 4 each). No existing products, accounts, or demo orders are deleted.
 
 5. Start the development server:
 
